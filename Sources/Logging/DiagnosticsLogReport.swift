@@ -18,6 +18,10 @@ struct DiagnosticsLogReport: Diagnostics, Codable, Sendable {
         html += "</div>"
         return html
     }
+
+    func filteringText(using filter: (String) -> String) -> DiagnosticsLogReport {
+        DiagnosticsLogReport(sessions: sessions.map { $0.filteringText(using: filter) })
+    }
 }
 
 struct DiagnosticsLogSession: Codable, Sendable {
@@ -65,6 +69,16 @@ struct DiagnosticsLogSession: Codable, Sendable {
         html += "</details></div>"
         return html
     }
+
+    func filteringText(using filter: (String) -> String) -> DiagnosticsLogSession {
+        DiagnosticsLogSession(
+            id: id,
+            title: filter(title),
+            metadata: metadata.mapValues(filter),
+            events: events.map { $0.filteringText(using: filter) },
+            legacyHTML: legacyHTML.map(filter)
+        )
+    }
 }
 
 struct DiagnosticsLogEvent: Codable, Sendable {
@@ -100,6 +114,16 @@ struct DiagnosticsLogEvent: Codable, Sendable {
             return "<pre class=\"\(level)\">\(content)</pre>\n"
         }
         return "<p class=\"\(level)\">\(content)</p>\n"
+    }
+
+    func filteringText(using filter: (String) -> String) -> DiagnosticsLogEvent {
+        DiagnosticsLogEvent(
+            date: date,
+            level: level,
+            prefix: prefix.map(filter),
+            message: filter(message),
+            legacyHTML: legacyHTML.map(filter)
+        )
     }
 }
 

@@ -118,6 +118,41 @@ final class DiagnosticsReporterTests: XCTestCase {
         XCTAssertTrue(html.contains("FILTERED"))
     }
 
+    /// It should apply text filters to the Session Logs, which `filter(_:)` can't reach.
+    func testTextFiltersApplyToLogs() async throws {
+        DiagnosticsLogger.log(message: "Opened \(MockedTextFilter.secret)/file.txt")
+        let report = await DiagnosticsReporter.create(using: [LogsReporter()], filters: [MockedTextFilter.self])
+        let html = String(data: report.data, encoding: .utf8)!
+        let escapedSecret = MockedTextFilter.secret.replacingOccurrences(of: "/", with: "\\/")
+
+        XCTAssertFalse(html.contains(MockedTextFilter.secret))
+        XCTAssertFalse(html.contains(escapedSecret))
+        XCTAssertTrue(html.contains("Opened ~"))
+    }
+
+    /// It should apply text filters to text chapters and dictionary values.
+    func testTextFiltersApplyToTextAndDictionaryChapters() async throws {
+        let textReport = MockedReport(diagnostics: "\(MockedTextFilter.secret)/a")
+        let dictionaryReport = MockedReport(diagnostics: ["Path": "\(MockedTextFilter.secret)/b"])
+        let report = await DiagnosticsReporter.create(
+            format: .json,
+            using: [textReport, dictionaryReport],
+            filters: [MockedTextFilter.self]
+        )
+        let document = try JSONDecoder().decode(DiagnosticsReportDocument.self, from: report.data)
+
+        if case .text(let value)? = document.chapters.first?.data {
+            XCTAssertEqual(value, "~/a")
+        } else {
+            XCTFail("Expected text diagnostics")
+        }
+        if case .table(let rows)? = document.chapters.last?.data {
+            XCTAssertEqual(rows.first?.value, "~/b")
+        } else {
+            XCTFail("Expected table diagnostics")
+        }
+    }
+
     func testJSONReportAppliesFilters() async throws {
         let keyToFilter = UUID().uuidString
         let mockedReport = MockedReport(diagnostics: [keyToFilter: UUID().uuidString])
@@ -191,6 +226,14 @@ struct MockedReport: DiagnosticsReporting {
 struct MockedFilter: DiagnosticsReportFilter {
     static func filter(_ diagnostics: Diagnostics) -> Diagnostics {
         return "FILTERED"
+    }
+}
+
+struct MockedTextFilter: DiagnosticsReportFilter {
+    static let secret = "/Users/diagnostics-test"
+
+    static func filter(text: String) -> String {
+        text.replacingOccurrences(of: secret, with: "~")
     }
 }
 

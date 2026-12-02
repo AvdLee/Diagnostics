@@ -35,6 +35,22 @@ extension DiagnosticsChapter {
     mutating func applyingFilters(_ filters: [DiagnosticsReportFilter.Type]) {
         filters.forEach { reportFilter in
             diagnostics = reportFilter.filter(diagnostics)
+            diagnostics = diagnostics.filteringText(using: reportFilter.filter(text:))
+        }
+    }
+}
+
+private extension Diagnostics {
+    func filteringText(using filter: (String) -> String) -> Diagnostics {
+        switch self {
+        case let text as String:
+            return filter(text)
+        case let dictionary as [String: String]:
+            return dictionary.mapValues(filter)
+        case let logs as DiagnosticsLogReport:
+            return logs.filteringText(using: filter)
+        default:
+            return self
         }
     }
 }
