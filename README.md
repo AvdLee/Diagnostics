@@ -204,6 +204,16 @@ Which can be used by passing in the filter into the `create(..)` method:
 let report = await DiagnosticsReporter.create(using: reporters, filters: [DiagnosticsDictionaryFilter.self])
 ```
 
+To filter a value wherever it shows up, including the session logs, implement `filter(text:)`. It runs on text chapters, dictionary values and log messages, prefixes, session titles and metadata:
+
+```swift
+struct HomeDirectoryFilter: DiagnosticsReportFilter {
+    static func filter(text: String) -> String {
+        text.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+    }
+}
+```
+
 ### Adding your own custom logs
 To make your own logs appear in the logs diagnostics you need to make use of the `DiagnosticsLogger`. 
 
