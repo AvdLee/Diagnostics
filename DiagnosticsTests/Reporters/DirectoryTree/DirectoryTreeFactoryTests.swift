@@ -82,6 +82,32 @@ final class DirectoryTreeFactoryTests: XCTestCase {
         """)
     }
 
+    func testPrettyStringPrintingFullPath() throws {
+        let targetURL = try createTestDirectory().appendingPathComponent("Library/Preferences")
+
+        let directoryTree = try DirectoryTreeFactory(path: targetURL.path).make()
+
+        XCTAssertEqual(directoryTree.prettyString(printFullPath: true).trimmingCharacters(in: .whitespacesAndNewlines),
+        """
+        └── \(targetURL.path)
+            └── \(targetURL.path)/group.com.swiftlee.app.plist
+        """)
+    }
+
+    func testPrettyStringPrintingFullPathForSkippedFiles() {
+        let directoryTree = DirectoryTreeNode.directory("/Library/Caches", "Caches", [
+            .file("/Library/Caches/1.png", "1.png"),
+            .file("", "3 more file(s)")
+        ])
+
+        XCTAssertEqual(directoryTree.prettyString(printFullPath: true).trimmingCharacters(in: .whitespacesAndNewlines),
+        """
+        └── /Library/Caches
+            +-- /Library/Caches/1.png
+            └── 3 more file(s)
+        """)
+    }
+
     func createTestDirectory() throws -> URL {
         let documentsURL = FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask).first!

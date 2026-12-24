@@ -21,7 +21,8 @@ private struct DirectoryTreeStringFactory {
     var isLastNode = true
 
     func make() -> String {
-        let name = printFullPath ? "\(node.path)/\(node.name)" : node.name
+        /// The path already ends with the name. The node for skipped files has no path.
+        let name = printFullPath && !node.path.isEmpty ? node.path : node.name
         let currentString = "\(indent)\(isLastNode ? "└── " : "+-- ")\(name)\n"
 
         guard let contents = node.contents else {
